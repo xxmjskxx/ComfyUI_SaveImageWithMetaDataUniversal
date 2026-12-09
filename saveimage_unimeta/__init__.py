@@ -11,6 +11,7 @@ of the metadata capture and provides stubs for the `execution` module and hook
 functions to allow for isolated unit testing.
 """
 import functools  # noqa: N999 - module path mandated by ComfyUI folder naming
+import inspect
 import os
 
 TEST_MODE = bool(os.environ.get("METADATA_TEST_MODE"))
@@ -82,6 +83,15 @@ def prefix_function(function, prefunction):
         callable: The wrapped function.
     """
 
+    if inspect.iscoroutinefunction(function):
+
+        @functools.wraps(function)
+        async def run_async(*args, **kwargs):
+            prefunction(*args, **kwargs)
+            return await function(*args, **kwargs)
+
+        return run_async
+
     @functools.wraps(function)
     def run(*args, **kwargs):
         prefunction(*args, **kwargs)
@@ -90,10 +100,22 @@ def prefix_function(function, prefunction):
     return run
 
 
+def install_hooks(execution_module):
+    """Patch ComfyUI's executor so the hooks see each prompt.
+
+    ComfyUI's ``main.py`` calls ``PromptExecutor.execute_async`` directly in
+    current builds; older builds call the sync ``execute``. Patch whichever
+    entry point exists so ``hook.current_prompt`` is never left empty.
+    """
+    executor = execution_module.PromptExecutor
+    name = "execute_async" if hasattr(executor, "execute_async") else "execute"
+    setattr(executor, name, prefix_function(getattr(executor, name), pre_execute))
+    execution_module.get_input_data = prefix_function(execution_module.get_input_data, pre_get_input_data)
+
+
 if not TEST_MODE:
     try:  # Guard in case stub lacks attributes
-        execution.PromptExecutor.execute = prefix_function(execution.PromptExecutor.execute, pre_execute)
-        execution.get_input_data = prefix_function(execution.get_input_data, pre_get_input_data)
+        install_hooks(execution)
     except Exception:  # noqa: BLE001
         # In tests using the stub we silently allow failure; capture features will be limited
         pass

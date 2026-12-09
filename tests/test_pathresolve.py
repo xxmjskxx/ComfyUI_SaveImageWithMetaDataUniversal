@@ -161,6 +161,18 @@ class TestProbeFolder:
         result = _probe_folder("checkpoints", "nonexistent.safetensors")
         assert result is None
 
+    def test_absolute_path_on_other_drive_does_not_raise(self, monkeypatch, tmp_path):
+        """LoRA Manager stacks pass absolute paths; folder_paths raises ValueError across drives."""
+        test_file = tmp_path / "stacked.safetensors"
+        test_file.write_text("dummy")
+
+        def cross_drive(kind, name):
+            raise ValueError("path is on mount 'D:', start on mount 'C:'")
+
+        monkeypatch.setattr(folder_paths, "get_full_path", cross_drive)
+        assert _probe_folder("loras", str(test_file)) == str(test_file)
+        assert _probe_folder("loras", "missing.safetensors") is None
+
     def test_returns_path_when_found(self, monkeypatch, tmp_path):
         """Should return path when file exists."""
         test_file = tmp_path / "model.safetensors"

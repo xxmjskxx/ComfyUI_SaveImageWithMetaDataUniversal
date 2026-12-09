@@ -79,7 +79,7 @@ def _parse_lora_syntax(text):
                and CLIP strengths.
     """
     display_names: list[str] = []
-    hashes: list[str] = []
+    hashes: list[str | None] = []
     model_strengths: list[float] = []
     clip_strengths: list[float] = []
     raw_names, ms_list, cs_list = parse_lora_syntax(text)
@@ -173,19 +173,21 @@ def _build_result_from_entries(raw_entries):
     raw_names = [entry[0] for entry in filtered]
     resolved_names = resolve_lora_display_names(raw_names)
     names: list[str] = []
-    hashes: list[str] = []
+    hashes: list[str | None] = []
     model_strengths: list[float] = []
     clip_strengths: list[float] = []
     for raw, disp, (name, ms, cs) in zip(raw_names, resolved_names, filtered):
+        # All four lists must stay index-aligned: a failed hash used to skip the
+        # strengths but keep the name, shifting every later LoRA's hash and strength.
         try:
-            names.append(disp)
-            hashes.append(calc_lora_hash(raw, []))
-            ms_val = ms if ms is not None else 1.0
-            cs_val = cs if cs is not None else ms_val
-            model_strengths.append(ms_val)
-            clip_strengths.append(cs_val)
+            lora_hash = calc_lora_hash(raw, [])
         except Exception:
-            continue
+            lora_hash = None
+        ms_val = ms if ms is not None else 1.0
+        names.append(disp)
+        hashes.append(lora_hash)
+        model_strengths.append(ms_val)
+        clip_strengths.append(cs if cs is not None else ms_val)
     if not names:
         return None
     return {

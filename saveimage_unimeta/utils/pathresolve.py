@@ -207,12 +207,16 @@ def _probe_folder(kind: str, base_name: str) -> str | None:
     """
     _LAST_PROBE_CANDIDATES.clear()
     _LAST_PROBE_CANDIDATES.append(base_name)
+    # Stack nodes (e.g. LoRA Manager) pass absolute paths; folder_paths rejects a path
+    # on another drive than the cwd with ValueError, so take an existing file as-is.
+    if os.path.isabs(base_name) and os.path.isfile(base_name):
+        return base_name
     # First attempt raw
     try:
         raw = folder_paths.get_full_path(kind, base_name)
         if raw and os.path.exists(raw):
             return raw
-    except (FileNotFoundError, OSError):  # pragma: no cover
+    except (FileNotFoundError, OSError, ValueError):  # pragma: no cover
         pass
 
     stem, ext = os.path.splitext(base_name)
@@ -255,7 +259,7 @@ def _probe_folder(kind: str, base_name: str) -> str | None:
             cand = folder_paths.get_full_path(kind, name)
             if cand and os.path.exists(cand):
                 return cand
-        except (FileNotFoundError, OSError):  # pragma: no cover
+        except (FileNotFoundError, OSError, ValueError):  # pragma: no cover
             continue
     return None
 

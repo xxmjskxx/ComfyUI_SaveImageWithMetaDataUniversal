@@ -362,7 +362,7 @@ class SaveImageWithMetaDataUniversal:
                     },
                 ),
             },
-            "hidden": {"prompt": "PROMPT", "extra_pnginfo": "EXTRA_PNGINFO"},
+            "hidden": {"prompt": "PROMPT", "extra_pnginfo": "EXTRA_PNGINFO", "unique_id": "UNIQUE_ID"},
         }
 
     RETURN_TYPES = ("IMAGE",)
@@ -402,6 +402,7 @@ class SaveImageWithMetaDataUniversal:
         guidance_as_cfg=False,
         sanitize_metadata=True,
         suppress_missing_class_log=True,
+        unique_id=None,
     ):
         """Save images to disk with embedded metadata.
 
@@ -442,6 +443,7 @@ class SaveImageWithMetaDataUniversal:
                 Defaults to None.
             prompt (dict, optional): The workflow prompt. Injected by ComfyUI.
                 Defaults to None.
+            unique_id (str, optional): This node's ID. Injected by ComfyUI.
             extra_pnginfo (dict, optional): Additional PNG info. Injected by
                 ComfyUI. Defaults to None.
             save_workflow_image (bool, optional): Whether to save the workflow
@@ -465,6 +467,12 @@ class SaveImageWithMetaDataUniversal:
         """
         if extra_metadata is None:
             extra_metadata = {}
+        # This node's own hidden inputs are authoritative: the executor hook can miss a
+        # ComfyUI API change or hold another in-flight prompt's graph.
+        if unique_id is not None:
+            hook.current_save_image_node_id = unique_id
+        if isinstance(prompt, dict) and hook.current_save_image_node_id in prompt:
+            hook.current_prompt = prompt
         # Refresh definitions each run with smarter merge order. We pass a set
         # of classes seen from the SaveImage node back through the graph so the
         # loader can decide if user JSON is needed or defaults+ext suffice.

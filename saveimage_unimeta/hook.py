@@ -13,7 +13,7 @@ prompt_executer = None
 current_save_image_node_id = -1
 
 
-def pre_execute(self, prompt, prompt_id, extra_data, execute_outputs):
+def pre_execute(self, prompt, prompt_id=None, extra_data=None, execute_outputs=None):
     """A hook that runs before the execution of a prompt.
 
     This function is called before a prompt is executed, and it captures the
@@ -32,7 +32,7 @@ def pre_execute(self, prompt, prompt_id, extra_data, execute_outputs):
     global prompt_executer
 
     current_prompt = prompt
-    current_extra_data = extra_data
+    current_extra_data = extra_data if extra_data is not None else {}
     prompt_executer = self
 
 
