@@ -408,3 +408,20 @@ def test_lora_manager_scalar_fallback_unwraps_strength_lists(monkeypatch):
     assert hashes == ["hash::wrapped_strengths.safetensors"]
     assert model_strengths == [0.35]
     assert clip_strengths == [0.15]
+
+
+def test_lora_manager_failed_hash_keeps_lists_aligned(monkeypatch):
+    mod = _load_module(monkeypatch)
+
+    def flaky_hash(name, _input):
+        if name == "Broken":
+            raise ValueError("cannot resolve")
+        return f"hash::{name}"
+
+    monkeypatch.setattr(mod, "calc_lora_hash", flaky_hash)
+    input_data = ({"lora_stack": [[("Broken", 0.71, 0.71), ("Good", 0.6, 0.5)]]},)
+    args = ("9", None, None, None, None, input_data)
+    assert mod.get_lora_model_names(*args) == ["Broken", "Good"]
+    assert mod.get_lora_model_hashes(*args) == [None, "hash::Good"]
+    assert mod.get_lora_model_strengths(*args) == [0.71, 0.6]
+    assert mod.get_lora_clip_strengths(*args) == [0.71, 0.5]

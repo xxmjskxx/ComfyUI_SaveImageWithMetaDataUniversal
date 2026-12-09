@@ -16,6 +16,8 @@ All notable changes to this project will be documented in this file.
 - Faster first save with a new model: a `.safetensors` file with no `.sha256` sidecar is now read once (not twice) to produce the sidecar plus AutoV1/AutoV3, and the full-file and payload digests run in parallel. Hash values are unchanged.
 
 ### Fixed
+- Metadata is captured again on current ComfyUI builds. ComfyUI now runs prompts through `PromptExecutor.execute_async`, so the old hook on `execute` never fired: the save node logged `start_node_id ... not found in prompt graph`, wrote only `Sampler: ,`, and Civitai detected no resources. The hook now patches `execute_async` when present, and the save node also uses its own hidden `prompt` / `unique_id` inputs.
+- LoRA Manager stacks: a LoRA given as an absolute path on a different drive than ComfyUI's working directory no longer fails to hash, and a LoRA that cannot be hashed no longer shifts every later LoRA's hash and strength onto the wrong name.
 - Positive and negative prompts are now captured from core `TextEncodeQwenImage21` (Text Encode Qwen Image 2.1), which takes both prompts on a single node.
 
 ## [1.4.4] - 2026-09-03
