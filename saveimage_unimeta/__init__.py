@@ -92,8 +92,15 @@ def prefix_function(function, prefunction):
 
 if not TEST_MODE:
     try:  # Guard in case stub lacks attributes
-        execution.PromptExecutor.execute = prefix_function(execution.PromptExecutor.execute, pre_execute)
+        executor = execution.PromptExecutor
+        if hasattr(executor, "execute_async"):
+            executor.execute_async = prefix_function(executor.execute_async, pre_execute)
+        else:
+            executor.execute = prefix_function(executor.execute, pre_execute)
         execution.get_input_data = prefix_function(execution.get_input_data, pre_get_input_data)
     except Exception:  # noqa: BLE001
-        # In tests using the stub we silently allow failure; capture features will be limited
-        pass
+        if TEST_MODE:
+            # In tests using the stub we silently allow failure; capture features will be limited
+            pass
+        else:
+            raise
